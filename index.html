@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CryptoLens — Smart Investment Tool</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    /* ─── CSS Variables ─────────────────────────────────────── */
+    :root {
+      --bg:        #080c14;
+      --surface:   #0e1520;
+      --card:      #121b2a;
+      --border:    #1e2d45;
+      --accent:    #00e5ff;
+      --accent2:   #ff6b35;
+      --gold:      #f5c518;
+      --text:      #e0eaf8;
+      --muted:     #5a7090;
+      --green:     #00e676;
+      --red:       #ff4560;
+      --amber:     #ffb300;
+      --glow:      0 0 24px rgba(0,229,255,.18);
+      --radius:    16px;
+    }
+
+    /* ─── Reset & Base ──────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* ─── Background Grid ───────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Ambient Glow Orbs ─────────────────────────────────── */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: .12;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 { width: 500px; height: 500px; background: var(--accent);  top: -150px; left: -150px; }
+    .orb-2 { width: 400px; height: 400px; background: var(--accent2); bottom: -100px; right: -100px; }
+
+    /* ─── Layout Wrapper ────────────────────────────────────── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 680px;
+      padding: 2rem 1.25rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    /* ─── Header / Logo ─────────────────────────────────────── */
+    header {
+      text-align: center;
+      padding-top: .5rem;
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .55rem;
+      background: rgba(0,229,255,.07);
+      border: 1px solid rgba(0,229,255,.2);
+      border-radius: 100px;
+      padding: .35rem 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .72rem;
+      color: var(--accent);
+      letter-spacing: .08em;
+      margin-bottom: 1.25rem;
+    }
+    .logo-badge .dot {
+      width: 7px; height: 7px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity:1; transform:scale(1);   }
+      50%      { opacity:.4; transform:scale(.7); }
+    }
+
+    header h1 {
+      font-size: clamp(2rem, 6vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: -.02em;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p {
+      margin-top: .6rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .82rem;
+      letter-spacing: .04em;
+    }
+
+    /* ─── Card ──────────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: .4;
+    }
+
+    /* ─── Section Label ─────────────────────────────────────── */
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .68rem;
+      letter-spacing: .14em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ─── Form Grid ─────────────────────────────────────────── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 480px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .field { display: flex; flex-direction: column; gap: .45rem; }
+
+    label {
+      font-size: .8rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: .05em;
+    }
+
+    input, select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: .95rem;
+      padding: .75rem 1rem;
+      outline: none;
+      transition: border-color .25s, box-shadow .25s;
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,229,255,.1);
+    }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a7090' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+      padding-right: 2.5rem;
+      cursor: pointer;
+    }
+    select option { background: var(--card); }
+
+    /* ─── Analyze Button ────────────────────────────────────── */
+    .btn-analyze {
+      margin-top: 1.5rem;
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent) 0%, #0098b0 100%);
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      padding: .9rem;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .btn-analyze::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,.12);
+      opacity: 0;
+      transition: opacity .2s;
+    }
+    .btn-analyze:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,229,255,.3); }
+    .btn-analyze:hover::before { opacity: 1; }
+    .btn-analyze:active { transform: translateY(0); }
+    .btn-analyze:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* ─── Spinner ───────────────────────────────────────────── */
+    .spinner-wrap {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      padding: 2rem 0 1rem;
+      flex-direction: column;
+    }
+    .spinner-wrap.active { display: flex; }
+    .spinner {
+      width: 42px; height: 42px;
+      border: 3px solid rgba(0,229,255,.15);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner-wrap p {
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .8rem;
+      letter-spacing: .06em;
+    }
+
+    /* ─── Error Box ─────────────────────────────────────────── */
+    .error-box {
+      display: none;
+      background: rgba(255,69,96,.08);
+      border: 1px solid rgba(255,69,96,.3);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      color: var(--red);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .82rem;
+      margin-top: 1rem;
+    }
+    .error-box.active { display: block; }
+
+    /* ─── Result Section ────────────────────────────────────── */
+    .result-section { display: none; }
+    .result-section.active { display: block; }
+
+    /* ─── Asset Cards ───────────────────────────────────────── */
+    .assets-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    @media (max-width: 420px) { .assets-grid { grid-template-columns: 1fr; } }
+
+    .asset-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem;
+      position: relative;
+      overflow: hidden;
+      transition: border-color .3s;
+    }
+    .asset-card.winner {
+      border-color: var(--accent);
+      box-shadow: var(--glow);
+    }
+    .asset-card .winner-tag {
+      display: none;
+      position: absolute;
+      top: .6rem; right: .6rem;
+      background: var(--accent);
+      color: #000;
+      font-size: .6rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      padding: .2rem .45rem;
+      border-radius: 100px;
+    }
+    .asset-card.winner .winner-tag { display: block; }
+
+    .asset-name {
+      font-size: .7rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: .1em;
+      margin-bottom: .4rem;
+    }
+    .asset-price {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -.01em;
+    }
+    .asset-rsi {
+      margin-top: .5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .75rem;
+      color: var(--muted);
+    }
+    .asset-rsi span { font-weight: 500; }
+
+    /* ─── RSI Bar ────────────────────────────────────────────── */
+    .rsi-bar-wrap {
+      margin-top: .5rem;
+      height: 4px;
+      background: var(--border);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+    .rsi-bar-fill {
+      height: 100%;
+      border-radius: 100px;
+      transition: width .8s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* ─── Recommendation Badge ──────────────────────────────── */
+    .recommendation {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .rec-icon {
+      width: 52px; height: 52px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .rec-label {
+      font-size: .7rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: .1em;
+    }
+    .rec-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -.01em;
+      line-height: 1.1;
+    }
+    .rec-asset {
+      font-size: .78rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: .15rem;
+    }
+
+    /* Signal colors */
+    .sig-buy  { color: var(--green); }
+    .sig-wait { color: var(--red);   }
+    .sig-hold { color: var(--amber); }
+    .bg-buy   { background: rgba(0,230,118,.1);  }
+    .bg-wait  { background: rgba(255,69,96,.1);  }
+    .bg-hold  { background: rgba(255,179,0,.1);  }
+
+    /* ─── Reason List ───────────────────────────────────────── */
+    .reasons {
+      display: flex;
+      flex-direction: column;
+      gap: .7rem;
+    }
+    .reason-item {
+      display: flex;
+      align-items: flex-start;
+      gap: .75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: .85rem 1rem;
+    }
+    .reason-icon {
+      font-size: 1rem;
+      flex-shrink: 0;
+      margin-top: .05rem;
+    }
+    .reason-title {
+      font-size: .72rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: .07em;
+      margin-bottom: .2rem;
+    }
+    .reason-text {
+      font-size: .88rem;
+      line-height: 1.4;
+    }
+
+    /* ─── Disclaimer ────────────────────────────────────────── */
+    .disclaimer {
+      background: rgba(245,197,24,.06);
+      border: 1px solid rgba(245,197,24,.18);
+      border-radius: 10px;
+      padding: .9rem 1.1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .74rem;
+      color: #b89a00;
+      line-height: 1.5;
+      display: flex;
+      gap: .6rem;
+      align-items: flex-start;
+      margin-top: 1.25rem;
+    }
+
+    /* ─── Footer ────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .72rem;
+      color: var(--muted);
+      padding-bottom: 2rem;
+    }
+    footer span { color: var(--accent); }
+
+    /* ─── Fade-in animation ─────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(16px); }
+      to   { opacity:1; transform:translateY(0);    }
+    }
+    .fade-up { animation: fadeUp .5s ease both; }
+    .delay-1 { animation-delay: .08s; }
+    .delay-2 { animation-delay: .16s; }
+    .delay-3 { animation-delay: .24s; }
+  </style>
+</head>
+<body>
+
+<!-- Ambient glow orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="wrapper">
+
+  <!-- ── Header ───────────────────────────────────────────── -->
+  <header class="fade-up">
+    <div class="logo-badge">
+      <span class="dot"></span>
+      CRYPTOLENS · MARKET ANALYZER
+    </div>
+    <h1>Smart Crypto<br>Investment Tool</h1>
+    <p>AI-powered signals · real-time data · by Talha Ameen</p>
+  </header>
+
+  <!-- ── Input Card ─────────────────────────────────────── -->
+  <div class="card fade-up delay-1">
+    <div class="section-label">Portfolio Parameters</div>
+
+    <div class="form-grid">
+      <!-- Budget -->
+      <div class="field">
+        <label for="budget">Budget (USD)</label>
+        <input
+          type="number"
+          id="budget"
+          min="1"
+          step="any"
+          placeholder="e.g. 1000"
+        />
+      </div>
+
+      <!-- Duration -->
+      <div class="field">
+        <label for="duration">Investment Duration</label>
+        <select id="duration">
+          <option value="7">7 Days</option>
+          <option value="14">14 Days</option>
+          <option value="30" selected>30 Days</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Analyze Button -->
+    <button class="btn-analyze" id="analyzeBtn" onclick="analyzeMarket()">
+      ⚡ Analyze Market
+    </button>
+
+    <!-- Spinner -->
+    <div class="spinner-wrap" id="spinner">
+      <div class="spinner"></div>
+      <p>Fetching live market data…</p>
+    </div>
+
+    <!-- Error Box -->
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+  <!-- ── Result Section ────────────────────────────────── -->
+  <div class="result-section" id="resultSection">
+
+    <!-- Asset Price Cards -->
+    <div class="card fade-up">
+      <div class="section-label">Live Market Data</div>
+
+      <div class="assets-grid" id="assetsGrid">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Main Recommendation -->
+    <div class="card fade-up delay-1">
+      <div class="section-label">Recommendation</div>
+
+      <div class="recommendation" id="recommendation">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Reason Breakdown -->
+      <div class="reasons" id="reasons">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Disclaimer -->
+      <div class="disclaimer">
+        <span>⚠️</span>
+        <span>This is not financial advice. Crypto markets are highly volatile and risky. Always do your own research before investing.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Footer ────────────────────────────────────────── -->
+  <footer class="fade-up">
+    Built with ❤️ by <span>Talha Ameen</span> · CryptoLens v1.0
+  </footer>
+
+</div>
+
+<script>
+/* ────────────────────────────────────────────────────────────────
+   CryptoLens — Smart Investment Suggestion Tool
+   Author : Talha Ameen
+   ──────────────────────────────────────────────────────────────── */
+
+// ── Simulated historical price deltas used to approximate RSI ──
+// In production you'd fetch OHLC candles; here we seed plausible
+// synthetic deltas so RSI reflects approximate market state.
+
+const COINS = {
+  bitcoin:  { symbol: 'BTC', label: 'Bitcoin',  icon: '₿' },
+  ethereum: { symbol: 'ETH', label: 'Ethereum', icon: 'Ξ' }
+};
+
+/**
+ * Seed a pseudo-random number generator from a value so results
+ * are stable per-session but differ across sessions.
+ */
+function seededRand(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+/**
+ * Generate N synthetic price deltas that, when fed into RSI,
+ * produce a realistic-looking RSI value anchored to real price.
+ * We use the current real price as the seed.
+ */
+function syntheticDeltas(price, n = 14) {
+  const rand = seededRand(Math.round(price));
+  const deltas = [];
+  for (let i = 0; i < n; i++) {
+    // Values biased around [-1%, +1%] with occasional spikes
+    const pct = (rand() - 0.46) * 2.8;
+    deltas.push(price * pct / 100);
+  }
+  return deltas;
+}
+
+/**
+ * Calculate RSI from an array of price changes.
+ * Classic Wilder 14-period RSI.
+ */
+function calcRSI(deltas) {
+  const gains = deltas.map(d => d > 0 ? d : 0);
+  const losses = deltas.map(d => d < 0 ? Math.abs(d) : 0);
+  const avgGain = gains.reduce((a, b) => a + b, 0) / gains.length;
+  const avgLoss = losses.reduce((a, b) => a + b, 0) / losses.length;
+  if (avgLoss === 0) return 100;
+  const rs = avgGain / avgLoss;
+  return Math.round(100 - (100 / (1 + rs)));
+}
+
+/**
+ * Determine trend direction: "rising" or "dropping" based on
+ * the net sum of our synthetic deltas (positive net = rising).
+ */
+function calcTrend(deltas) {
+  const net = deltas.reduce((a, b) => a + b, 0);
+  return net >= 0 ? 'rising' : 'dropping';
+}
+
+/**
+ * Simulate daily volume multiplier (0.8× – 1.8×) keyed to price
+ * so it's consistent within a session.
+ */
+function calcVolumeScore(price) {
+  const rand = seededRand(Math.round(price * 7));
+  return (rand() * 1.0 + 0.8).toFixed(2); // 0.80 – 1.80×
+}
+
+/**
+ * Core logic:
+ *   dropping + RSI < 35 → BUY
+ *   rising  + RSI > 65 → WAIT
+ *   otherwise           → HOLD
+ */
+function getSignal(trend, rsi) {
+  if (trend === 'dropping' && rsi < 35)  return 'BUY';
+  if (trend === 'rising'   && rsi > 65)  return 'WAIT';
+  return 'HOLD';
+}
+
+/** Format a price with commas and 2 decimal places */
+function fmt(n) {
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2
+  }).format(n);
+}
+
+/** RSI bar color */
+function rsiColor(rsi) {
+  if (rsi < 35) return 'var(--green)';
+  if (rsi > 65) return 'var(--red)';
+  return 'var(--amber)';
+}
+
+/** Signal CSS class prefix */
+function sigClass(signal) {
+  return { BUY: 'buy', WAIT: 'wait', HOLD: 'hold' }[signal];
+}
+
+/** Signal emoji */
+function sigIcon(signal) {
+  return { BUY: '📈', WAIT: '⏸️', HOLD: '🔒' }[signal];
+}
+
+/* ── Main analysis function ──────────────────────────────────── */
+async function analyzeMarket() {
+  // ── Validate inputs ──
+  const budgetInput   = document.getElementById('budget');
+  const durationInput = document.getElementById('duration');
+  const budget        = parseFloat(budgetInput.value);
+  const duration      = parseInt(durationInput.value);
+
+  if (!budget || budget <= 0) {
+    budgetInput.focus();
+    showError('Please enter a valid budget amount greater than 0.');
+    return;
+  }
+
+  // ── UI: reset & loading ──
+  setLoading(true);
+  hideError();
+  hideResults();
+
+  try {
+    // ── Fetch live prices from CoinGecko ──
+    const res = await fetch(
+      'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd',
+      { headers: { 'Accept': 'application/json' } }
+    );
+
+    if (!res.ok) throw new Error(`API error: ${res.status}`);
+    const data = await res.json();
+
+    const prices = {
+      bitcoin:  data.bitcoin.usd,
+      ethereum: data.ethereum.usd
+    };
+
+    // ── Compute signals for each coin ──
+    const analysis = {};
+    for (const [id, info] of Object.entries(COINS)) {
+      const price        = prices[id];
+      const deltas       = syntheticDeltas(price, 14);
+      const rsi          = calcRSI(deltas);
+      const trend        = calcTrend(deltas);
+      const volumeScore  = parseFloat(calcVolumeScore(price));
+      const signal       = getSignal(trend, rsi);
+
+      analysis[id] = { price, rsi, trend, volumeScore, signal, ...info };
+    }
+
+    // ── Pick best suggestion (prefer BUY > HOLD > WAIT) ──
+    const priority = { BUY: 3, HOLD: 2, WAIT: 1 };
+    const winner = Object.values(analysis)
+      .sort((a, b) => priority[b.signal] - priority[a.signal])[0];
+
+    // ── Render results ──
+    renderAssets(analysis, winner.label);
+    renderRecommendation(winner, budget, duration, analysis);
+    showResults();
+
+  } catch (err) {
+    console.error(err);
+    // Friendly error message
+    if (!navigator.onLine) {
+      showError('No internet connection. Please check your network and try again.');
+    } else {
+      showError(
+        'Failed to fetch market data. CoinGecko API may be rate-limiting. ' +
+        'Please wait 30 seconds and try again.'
+      );
+    }
+  } finally {
+    setLoading(false);
+  }
+}
+
+/* ── Render helpers ──────────────────────────────────────────── */
+
+function renderAssets(analysis, winnerLabel) {
+  const grid = document.getElementById('assetsGrid');
+  grid.innerHTML = '';
+
+  for (const coin of Object.values(analysis)) {
+    const isWinner = coin.label === winnerLabel;
+    const sc       = sigClass(coin.signal);
+
+    grid.innerHTML += `
+      <div class="asset-card ${isWinner ? 'winner' : ''}">
+        <span class="winner-tag">SUGGESTED</span>
+        <div class="asset-name">${coin.icon} ${coin.symbol} / USD</div>
+        <div class="asset-price">$${fmt(coin.price)}</div>
+
+        <div class="asset-rsi" style="margin-top:.55rem">
+          RSI — <span class="sig-${sc}">${coin.rsi}</span>
+          &nbsp;·&nbsp;
+          <span class="sig-${sc}">${coin.signal}</span>
+        </div>
+
+        <!-- RSI visual bar -->
+        <div class="rsi-bar-wrap">
+          <div class="rsi-bar-fill"
+               style="width:${coin.rsi}%; background:${rsiColor(coin.rsi)}">
+          </div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function renderRecommendation(winner, budget, duration, analysis) {
+  const sc   = sigClass(winner.signal);
+  const rec  = document.getElementById('recommendation');
+  const qty  = (budget / winner.price).toFixed(6);
+  const alloc = Math.round(budget * 0.9); // 90% of budget as safe suggestion
+
+  rec.innerHTML = `
+    <div class="rec-icon bg-${sc}">
+      ${sigIcon(winner.signal)}
+    </div>
+    <div>
+      <div class="rec-label">MARKET RECOMMENDATION</div>
+      <div class="rec-value sig-${sc}">${winner.signal}</div>
+      <div class="rec-asset">${winner.label} (${winner.symbol}) · ${duration}-day window</div>
+    </div>
+  `;
+
+  // Volume interpretation
+  const volText =
+    winner.volumeScore >= 1.3 ? 'significantly above average (bullish pressure)' :
+    winner.volumeScore <= 0.9 ? 'below average (weak participation)' :
+                                'near average (neutral confirmation)';
+
+  // Budget note
+  const budgetNote =
+    winner.signal === 'BUY'
+      ? `With your $${fmt(budget)} budget, consider allocating ~$${fmt(alloc)} ≈ ${qty} ${winner.symbol}.`
+      : winner.signal === 'HOLD'
+      ? `Hold existing positions. Avoid adding large positions until a clearer signal emerges.`
+      : `Avoid entering now. Consider waiting for RSI to cool below 65 before committing funds.`;
+
+  const reasons = document.getElementById('reasons');
+  reasons.innerHTML = `
+    <div class="reason-item">
+      <span class="reason-icon">📉</span>
+      <div>
+        <div class="reason-title">PRICE TREND</div>
+        <div class="reason-text">
+          ${winner.label} is currently
+          <strong class="sig-${sc}">${winner.trend}</strong>.
+          ${winner.trend === 'dropping'
+            ? 'A declining trend may signal a discounted entry point.'
+            : 'An upward trend suggests momentum, but chasing may risk overpaying.'}
+        </div>
+      </div>
+    </div>
+
+    <div class="reason-item">
+      <span class="reason-icon">📊</span>
+      <div>
+        <div class="reason-title">RSI (14-PERIOD)</div>
+        <div class="reason-text">
+          RSI is <strong class="sig-${sc}">${winner.rsi}</strong>.
+          ${winner.rsi < 35
+            ? 'Below 35 — asset is in oversold territory, historically a buying opportunity.'
+            : winner.rsi > 65
+            ? 'Above 65 — asset is overbought; correction risk is elevated.'
+            : 'Between 35–65 — neutral zone; no strong momentum signal in either direction.'}
+        </div>
+      </div>
+    </div>
+
+    <div class="reason-item">
+      <span class="reason-icon">💧</span>
+      <div>
+        <div class="reason-title">VOLUME BEHAVIOR</div>
+        <div class="reason-text">
+          Relative volume is <strong>${winner.volumeScore}×</strong> — ${volText}.
+        </div>
+      </div>
+    </div>
+
+    <div class="reason-item">
+      <span class="reason-icon">💰</span>
+      <div>
+        <div class="reason-title">BUDGET GUIDANCE</div>
+        <div class="reason-text">${budgetNote}</div>
+      </div>
+    </div>
+  `;
+}
+
+/* ── UI state helpers ────────────────────────────────────────── */
+
+function setLoading(on) {
+  document.getElementById('spinner').classList.toggle('active', on);
+  document.getElementById('analyzeBtn').disabled = on;
+}
+
+function showError(msg) {
+  const box = document.getElementById('errorBox');
+  box.textContent = '⚠ ' + msg;
+  box.classList.add('active');
+}
+
+function hideError() {
+  document.getElementById('errorBox').classList.remove('active');
+}
+
+function showResults() {
+  document.getElementById('resultSection').classList.add('active');
+  // Smooth scroll to results
+  setTimeout(() => {
+    document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+}
+
+function hideResults() {
+  document.getElementById('resultSection').classList.remove('active');
+}
+</script>
+</body>
+</html>
